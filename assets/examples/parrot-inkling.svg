@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="35%" r="80%">
+      <stop offset="0%" stop-color="#e8f7ff"/>
+      <stop offset="60%" stop-color="#bfe6fb"/>
+      <stop offset="100%" stop-color="#8fd0f2"/>
+    </radialGradient>
+    <radialGradient id="bodyGrad" cx="42%" cy="32%" r="78%">
+      <stop offset="0%" stop-color="#8ce88a"/>
+      <stop offset="55%" stop-color="#2fae4f"/>
+      <stop offset="100%" stop-color="#157a35"/>
+    </radialGradient>
+    <linearGradient id="wingGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffd23f"/>
+      <stop offset="45%" stop-color="#ff7a1a"/>
+      <stop offset="100%" stop-color="#d6336c"/>
+    </linearGradient>
+    <linearGradient id="branchGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9a6532"/>
+      <stop offset="50%" stop-color="#6b3f1d"/>
+      <stop offset="100%" stop-color="#3f2411"/>
+    </linearGradient>
+    <linearGradient id="beakGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffd23f"/>
+      <stop offset="100%" stop-color="#ff7a1a"/>
+    </linearGradient>
+    <linearGradient id="tailGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1f8f3a"/>
+      <stop offset="100%" stop-color="#0c5a26"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="400" height="400" fill="url(#sky)"/>
+  <circle cx="330" cy="70" r="34" fill="#fff6c9" opacity="0.85"/>
+  <ellipse cx="90" cy="80" rx="42" ry="16" fill="#ffffff" opacity="0.7"/>
+  <ellipse cx="150" cy="110" rx="34" ry="12" fill="#ffffff" opacity="0.55"/>
+
+  <!-- Tail feathers -->
+  <path d="M 198 232 C 188 285, 172 330, 148 378" fill="none" stroke="url(#tailGrad)" stroke-width="22" stroke-linecap="round"/>
+  <path d="M 206 232 C 210 292, 206 340, 198 384" fill="none" stroke="url(#tailGrad)" stroke-width="18" stroke-linecap="round"/>
+  <path d="M 214 232 C 232 288, 250 332, 272 372" fill="none" stroke="url(#tailGrad)" stroke-width="18" stroke-linecap="round"/>
+
+  <!-- Branch -->
+  <path d="M -20 306 C 80 290, 170 300, 260 305 C 330 309, 380 302, 420 296" fill="none" stroke="url(#branchGrad)" stroke-width="24" stroke-linecap="round"/>
+  <path d="M 40 300 C 90 295, 140 300, 190 302" fill="none" stroke="#5a3418" stroke-width="3" opacity="0.6" stroke-linecap="round"/>
+  <path d="M 250 304 C 300 303, 340 302, 380 300" fill="none" stroke="#5a3418" stroke-width="3" opacity="0.6" stroke-linecap="round"/>
+
+  <!-- Leaves on branch -->
+  <path d="M 88 296 C 60 275, 38 278, 30 292 C 52 306, 76 306, 88 296 Z" fill="#2fae4f"/>
+  <path d="M 84 298 C 66 288, 48 288, 36 296" fill="none" stroke="#157a35" stroke-width="2"/>
+  <path d="M 318 300 C 342 282, 366 286, 376 300 C 352 312, 328 310, 318 300 Z" fill="#37c25a"/>
+  <path d="M 322 302 C 340 294, 358 296, 370 300" fill="none" stroke="#157a35" stroke-width="2"/>
+
+  <!-- Parrot body -->
+  <ellipse cx="205" cy="170" rx="60" ry="75" fill="url(#bodyGrad)" transform="rotate(-10 205 170)"/>
+  <ellipse cx="192" cy="205" rx="30" ry="40" fill="#c9f2b0" opacity="0.5" transform="rotate(-10 192 205)"/>
+
+  <!-- Head -->
+  <circle cx="208" cy="88" r="40" fill="url(#bodyGrad)"/>
+
+  <!-- Crest -->
+  <path d="M 192 56 C 190 36, 206 28, 215 44 C 223 32, 240 40, 235 58 C 222 48, 206 50, 192 56 Z" fill="#1f8f3a"/>
+
+  <!-- Beak -->
+  <path d="M 244 82 C 274 80, 287 99, 269 118 C 256 131, 240 125, 238 108 C 237 97, 238 89, 244 82 Z" fill="url(#beakGrad)"/>
+  <path d="M 246 112 C 264 112, 271 121, 257 129 C 248 133, 240 127, 242 118 Z" fill="#e85d04"/>
+
+  <!-- Eye -->
+  <circle cx="224" cy="80" r="10" fill="#ffffff"/>
+  <circle cx="226" cy="81" r="4.5" fill="#1a1a1a"/>
+  <circle cx="224.5" cy="79" r="1.6" fill="#ffffff"/>
+
+  <!-- Wing -->
+  <path d="M 172 145 C 128 155, 118 210, 148 248 C 180 278, 224 258, 228 205 C 231 168, 210 142, 172 145 Z" fill="url(#wingGrad)" stroke="#a34d16" stroke-width="3"/>
+  <path d="M 150 185 C 175 205, 205 208, 222 190" fill="none" stroke="#7a3b12" stroke-width="4" opacity="0.45" stroke-linecap="round"/>
+  <path d="M 152 210 C 178 228, 208 228, 224 210" fill="none" stroke="#7a3b12" stroke-width="4" opacity="0.45" stroke-linecap="round"/>
+  <path d="M 160 232 C 185 246, 210 244, 222 228" fill="none" stroke="#7a3b12" stroke-width="4" opacity="0.45" stroke-linecap="round"/>
+
+  <!-- Legs -->
+  <path d="M 190 240 L 186 292" stroke="#6b4423" stroke-width="9" stroke-linecap="round"/>
+  <path d="M 224 240 L 228 292" stroke="#6b4423" stroke-width="9" stroke-linecap="round"/>
+
+  <!-- Toes gripping branch -->
+  <path d="M 186 290 q -11 9 -10 22 M 186 290 q 1 12 0 24 M 186 290 q 12 8 13 21" fill="none" stroke="#3a2a18" stroke-width="5" stroke-linecap="round"/>
+  <path d="M 228 290 q -11 9 -10 22 M 228 290 q 1 12 0 24 M 228 290 q 12 8 13 21" fill="none" stroke="#3a2a18" stroke-width="5" stroke-linecap="round"/>
+</svg>

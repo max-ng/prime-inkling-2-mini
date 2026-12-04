@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 350" width="1640" height="350" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img"><title>Looped transformer work by date</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0 1L10 5L0 9z" fill="#1a1a1a"/></marker></defs>
+<rect width="1640" height="350" fill="#ffffff"/>
+<line x1="40" y1="14" x2="1600" y2="14" stroke="#1a1a1a" stroke-width="1.8"/>
+<text x="44" y="38" font-size="18" fill="#1a1a1a" text-anchor="start" font-weight="700" dominant-baseline="central">Date</text>
+<text x="264" y="38" font-size="18" fill="#1a1a1a" text-anchor="start" font-weight="700" dominant-baseline="central">Work</text>
+<line x1="40" y1="60" x2="1600" y2="60" stroke="#1a1a1a" stroke-width="1.0"/>
+<text x="44" y="86" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">2018-07</text>
+<text x="264" y="86" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">Universal Transformer</text>
+<text x="44" y="126" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">2023-01</text>
+<text x="264" y="126" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">Looped Transformers as Programmable Computers</text>
+<text x="44" y="166" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">2023-11</text>
+<text x="264" y="166" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">Looped Transformers are Better at Learning Learning Algorithms</text>
+<text x="44" y="206" font-size="20" fill="#0b5d2a" text-anchor="start" font-weight="700" dominant-baseline="central">2024-09-21</text>
+<text x="264" y="206" font-size="20" fill="#0b5d2a" text-anchor="start" font-weight="700" dominant-baseline="central">Loop Neural Networks for Parameter Sharing</text>
+<text x="44" y="246" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">2024-09-24</text>
+<text x="264" y="246" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">Looped Transformers for Length Generalization</text>
+<text x="44" y="286" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">2025-02</text>
+<text x="264" y="286" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">Scaling up Test-Time Compute with Latent Reasoning (Huginn 3.5B)</text>
+<text x="44" y="326" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">2026-11-20</text>
+<text x="264" y="326" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">Inkling 2 Mini</text>
+<line x1="40" y1="352" x2="1600" y2="352" stroke="#1a1a1a" stroke-width="1.8"/>
+</svg>

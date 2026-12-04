@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Golden Hour Isle — Voxel Diorama</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#2a1e3e;}
+  #app{position:fixed;inset:0;}
+  canvas{display:block;}
+  #hud{
+    position:fixed;left:20px;bottom:18px;z-index:10;pointer-events:none;
+    font-family:Georgia,'Times New Roman',serif;color:#ffe9c9;
+    text-shadow:0 2px 10px rgba(40,20,40,.65);
+  }
+  #hud h1{font-size:22px;margin:0 0 5px 0;letter-spacing:.6px;font-weight:600;}
+  #hud p{font-size:12px;margin:0;opacity:.85;letter-spacing:.5px;}
+  #badge{
+    position:fixed;right:18px;top:16px;z-index:10;pointer-events:none;
+    font-family:Georgia,serif;font-size:11px;letter-spacing:2px;color:#ffd9a0;
+    border:1px solid rgba(255,217,160,.35);border-radius:20px;padding:7px 14px;
+    background:rgba(40,22,50,.35);backdrop-filter:blur(4px);
+  }
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="hud">
+  <h1>Golden Hour Isle</h1>
+  <p>drag to orbit &nbsp;·&nbsp; scroll to zoom</p>
+</div>
+<div id="badge">VOXEL DIORAMA</div>
+<script type="module">
+import * as THREE from 'three';
+
+/* ================= seeded rng + noise ================= */
+let seed = 1234567;
+function rng(){ seed = (seed*16807) % 2147483647; return (seed-1)/2147483646; }
+function hash2(x,y){ const s = Math.sin(x*127.1+y*311.7)*43758.5453; return s-Math.floor(s); }
+function vnoise(x,y){
+  const xi=Math.floor(x), yi=Math.floor(y);
+  const xf=x-xi, yf=y-yi;
+  const u=xf*xf*(3-2*xf), v=yf*yf*(3-2*yf);
+  const a=hash2(xi,yi), b=hash2(xi+1,yi), c=hash2(xi,yi+1), d=hash2(xi+1,yi+1);
+  return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+}
+function fbm(x,y){ return vnoise(x,y)*0.6 + vnoise(x*2.13+5.2, y*2.13+1.3)*0.4; }
+function angDiff(a,b){ let d=a-b; while(d>Math.PI)d-=2*Math.PI; while(d<-Math.PI)d+=2*Math.PI; return d; }
+function key(i,j){ return i+','+j; }
+
+/* ================= island params ================= */
+const N=40, HALF=N/2;
+const BAY_ANGLE=Math.PI*0.25;      // bay faces the starting camera
+const ROCK_ANGLE=Math.PI*1.25;     // rocky point opposite the bay
+function coastRadius(theta){
+  let r = 14.2 + 2.4*Math.sin(theta*3+1.3) + 1.7*Math.sin(theta*5+4.2) + 1.1*Math.sin(theta*7+0.7);
+  const d = angDiff(theta, BAY_ANGLE);
+  if (Math.abs(d) < 0.62){
+    const t = Math.cos(d/0.62 * Math.PI/2);
+    r -= 8.5 * t;
+  }
+  return r;
+}
+function idx(i,j){ return j*N+i; }
+function isRocky(i,j){
+  const x=i-HALF+0.5, z=j-HALF+0.5;
+  const d=Math.hypot(x,z);
+  const theta=Math.atan2(z,x);
+  const r=coastRadius(theta);
+  return Math.abs(angDiff(theta,ROCK_ANGLE))<0.42 && d>r*0.45;
+}
+
+/* ================= heightfield ================= */
+const heights=new Int16Array(N*N);
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  const x=i-HALF+0.5, z=j-HALF+0.5;
+  const d=Math.hypot(x,z);
+  const theta=Math.atan2(z,x);
+  const r=coastRadius(theta);
+  if(d>r){ heights[idx(i,j)]=0; continue; }
+  const t=1-d/r;
+  let h=1+Math.floor(t*4.2 + fbm(x*0.16+3.1, z*0.16+7.7)*2.4);
+  const rd=Math.abs(angDiff(theta,ROCK_ANGLE));
+  if(rd<0.4 && d>r*0.5) h=Math.max(h,4);
+  heights[idx(i,j)]=Math.min(h,6);
+}
+
+/* ================= placement ================= */
+const reserved=new Set();
+const pathSet=new Set();
+
+// lighthouse plateau on the rocky point
+const lhR=coastRadius(ROCK_ANGLE)*0.68;
+const lhI=Math.round(Math.cos(ROCK_ANGLE)*lhR+HALF-0.5);
+const lhJ=Math.round(Math.sin(ROCK_ANGLE)*lhR+HALF-0.5);
+for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
+  heights[idx(lhI+a,lhJ+b)]=4;
+  reserved.add(key(lhI+a,lhJ+b));
+}
+
+// houses
+const houses=[];
+const houseAngles=[Math.PI*0.55, Math.PI*0.85, Math.PI*1.6, Math.PI*1.85];
+const houseBodies=['#f0e0c0','#e8d0a8','#f5e6d0','#e0c8b0'];
+for(let hi=0;hi<houseAngles.length;hi++){
+  const ang=houseAngles[hi];
+  let placed=null;
+  for(const rf of [0.5,0.42,0.58,0.35]){
+    const r=coastRadius(ang)*rf;
+    const ci=Math.round(Math.cos(ang)*r+HALF-0.5);
+    const cj=Math.round(Math.sin(ang)*r+HALF-0.5);
+    let ok=true;
+    for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
+      const i=ci+a, j=cj+b;
+      if(i<0||j<0||i>=N||j>=N){ok=false;break;}
+      if(heights[idx(i,j)]<2){ok=false;break;}
+      if(isRocky(i,j)){ok=false;break;}
+      if(reserved.has(key(i,j))){ok=false;break;}
+    }
+    if(ok){placed={i:ci,j:cj};break;}
+  }
+  if(placed){
+    let ph=0;
+    for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++) ph=Math.max(ph,heights[idx(placed.i+a,placed.j+b)]);
+    ph=Math.max(2,Math.min(5,ph));
+    for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
+      heights[idx(placed.i+a,placed.j+b)]=ph;
+      reserved.add(key(placed.i+a,placed.j+b));
+    }
+    houses.push({i:placed.i, j:placed.j, h:ph, body:houseBodies[hi%houseBodies.length]});
+  }
+}
+
+// meandering dirt paths from lighthouse to each house
+function carvePath(a,b){
+  const cells=[];
+  let ci=a.i, cj=a.j, guard=0;
+  while((ci!==b.i||cj!==b.j) && guard++<300){
+    cells.push({i:ci,j:cj});
+    const di=Math.sign(b.i-ci), dj=Math.sign(b.j-cj);
+    if(di!==0 && dj!==0){
+      if(rng()<0.5) ci+=di; else cj+=dj;
+    } else if(di!==0) ci+=di; else cj+=dj;
+    if(ci<0||cj<0||ci>=N||cj>=N){ ci=a.i; cj=a.j; break; }
+    if(heights[idx(ci,cj)]===0){
+      const x=ci-HALF+0.5, z=cj-HALF+0.5;
+      const d=Math.hypot(x,z)||1;
+      ci-=Math.round(x/d); cj-=Math.round(z/d);
+      ci=Math.max(0,Math.min(N-1,ci)); cj=Math.max(0,Math.min(N-1,cj));
+    }
+  }
+  cells.push({i:b.i,j:b.j});
+  return cells;
+}
+const paths=[];
+for(const hh of houses){
+  const cells=carvePath({i:lhI,j:lhJ},{i:hh.i,j:hh.j});
+  for(const c of cells) pathSet.add(key(c.i,c.j));
+  paths.push(cells);
+}
+
+// dock: walk outward along the bay ray until water, then extend
+let dockStart=null;
+for(let k=1;k<30;k++){
+  const x=Math.cos(BAY_ANGLE)*k, z=Math.sin(BAY_ANGLE)*k;
+  const i=Math.round(x+HALF-0.5), j=Math.round(z+HALF-0.5);
+  if(i<0||j<0||i>=N||j>=N) break;
+  if(heights[idx(i,j)]>0) dockStart={i,j};
+  else break;
+}
+const dockCells=[];
+if(dockStart){
+  const dirX=Math.cos(BAY_ANGLE), dirZ=Math.sin(BAY_ANGLE);
+  const perpX=-dirZ, perpZ=dirX;
+  for(let k=1;k<=5;k++){
+    const cx=(dockStart.i-HALF+0.5)+dirX*k;
+    const cz=(dockStart.j-HALF+0.5)+dirZ*k;
+    for(const side of [-0.5,0.5]){
+      const i=Math.round(cx+perpX*side+HALF-0.5);
+      const j=Math.round(cz+perpZ*side+HALF-0.5);
+      if(i>=0&&j>=0&&i<N&&j<N){
+        dockCells.push({i,j,k,side});
+        reserved.add(key(i,j));
+      }
+    }
+  }
+}
+
+// boats in the bay
+const boatSpots=[];
+for(const [angOff,radOff] of [[-0.13,4.5],[0.14,6.5]]){
+  const ang=BAY_ANGLE+angOff;
+  const r=coastRadius(BAY_ANGLE)+radOff;
+  boatSpots.push({x:Math.cos(ang)*r, z:Math.sin(ang)*r, ang});
+}
+
+// foam + rocks along the coast
+const foamCells=[], rockCells=[];
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  if(heights[idx(i,j)]>0) continue;
+  let nearLand=false;
+  for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const ni=i+di, nj=j+dj;
+    if(ni>=0&&nj>=0&&ni<N&&nj<N&&heights[idx(ni,nj)]>0){nearLand=true;break;}
+  }
+  if(!nearLand) continue;
+  if(rng()<0.42) foamCells.push({i,j});
+  else if(rng()<0.16) rockCells.push({i,j});
+}
+
+// trees
+const trees=[];
+let attempts=0;
+while(trees.length<26 && attempts++<600){
+  const i=Math.floor(rng()*N), j=Math.floor(rng()*N);
+  const h=heights[idx(i,j)];
+  if(h<2) continue;
+  if(pathSet.has(key(i,j))) continue;
+  if(reserved.has(key(i,j))) continue;
+  if(isRocky(i,j)) continue;
+  let tooClose=false;
+  for(const hh of houses){ if(Math.hypot(hh.i-i,hh.j-j)<3.2){tooClose=true;break;} }
+  if(!tooClose && Math.hypot(lhI-i,lhJ-j)<3.2) tooClose=true;
+  if(tooClose) continue;
+  trees.push({i,j,h,blossom:false});
+}
+// pick ~5 blossom trees
+const blossomIdx=new Set();
+while(blossomIdx.size<Math.min(5,trees.length)) blossomIdx.add(Math.floor(rng()*trees.length));
+for(const i of blossomIdx) trees[i].blossom=true;
+
+// lanterns along the longest path
+const lanternSpots=[];
+if(paths.length){
+  const longest=paths.reduce((a,b)=>a.length>b.length?a:b);
+  for(const frac of [0.25,0.5,0.75]){
+    const c=longest[Math.floor(frac*longest.length)];
+    const x=c.i-HALF+0.5, z=c.j-HALF+0.5;
+    const d=Math.hypot(x,z)||1;
+    const px=-z/d, pz=x/d;
+    const li=Math.round(c.i+px), lj=Math.round(c.j+pz);
+    if(li>=0&&lj>=0&&li<N&&lj<N&&heights[idx(li,lj)]>0&&!reserved.has(key(li,lj))){
+      lanternSpots.push({i:li,j:lj,h:heights[idx(li,lj)]});
+    }
+  }
+}
+
+// bushes near houses
+const bushes=[];
+for(const hh of houses){
+  for(let k=0;k<2;k++){
+    const a=rng()*Math.PI*2;
+    const i=Math.round(hh.i+Math.cos(a)*3.4), j=Math.round(hh.j+Math.sin(a)*3.4);
+    if(i>=0&&j>=0&&i<N&&j<N&&heights[idx(i,j)]>0&&!reserved.has(key(i,j))&&!pathSet.has(key(i,j))){
+      bushes.push({i,j,h:heights[idx(i,j)]});
+    }
+  }
+}
+
+/* ================= voxel collection ================= */
+const voxels=[];
+function addVoxel(x,y,z,color,sx=1,sy=1,sz=1){
+  const c=new THREE.Color(color);
+  const j=0.92+rng()*0.13;
+  c.multiplyScalar(j);
+  voxels.push({x,y,z,c,sx,sy,sz});
+}
+function addBox(x,y,z,w,h,d,color){
+  for(let a=0;a<w;a++)for(let b=0;b<h;b++)for(let c=0;c<d;c++)
+    addVoxel(x+a,y+b,z+c,color);
+}
+
+const ISLAND_BASE=4.2;
+
+// island columns + underside
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  const h=heights[idx(i,j)];
+  const x=i-HALF+0.5, z=j-HALF+0.5;
+  const d=Math.hypot(x,z);
+  const theta=Math.atan2(z,x);
+  const r=coastRadius(theta);
+  if(h>0){
+    const rocky=isRocky(i,j);
+    const path=pathSet.has(key(i,j));
+    const sand=h<=2;
+    for(let y=0;y<h;y++){
+      let color;
+      if(y===h-1){
+        if(path) color='#a9743f';
+        else if(rocky) color='#7d7a72';
+        else if(sand) color='#e8a75c';
+        else color='#5da24a';
+      } else if(y===0){
+        color='#7a5a3e';
+      } else {
+        color = rocky ? '#6e6a62' : (sand ? '#c99a5e' : '#4f8a42');
+      }
+      addVoxel(x,y+0.5,z,color);
+    }
+  }
+  // rocky underside (floating island)
+  for(let k=1;k<=4;k++){
+    const factor=1-k*0.2;
+    if(d<r*factor){
+      const color = k<2 ? '#6b5a44' : (k<4 ? '#5a4a3a' : '#4a3e32');
+      addVoxel(x,-k+0.5,z,color);
+    }
+  }
+}
+
+// lighthouse
+const lhX=lhI-HALF+0.5, lhZ=lhJ-HALF+0.5;
+const lhBaseY=4; // plateau height
+addBox(lhX-2, lhBaseY+0.5, lhZ-2, 5, 2, 5, '#6e6a62'); // rock base
+// tower stripes
+const stripeCols=['#e8e2d6','#c0392b','#e8e2d6','#c0392b','#e8e2d6','#c0392b'];
+let towerY=lhBaseY+2;
+for(let s=0;s<6;s++){
+  const hh=2;
+  const w=(s<4)?3:2;
+  const x0=lhX-(w-1)/2;
+  const z0=lhZ-(w-1)/2;
+  addBox(x0, towerY+0.5, z0, w, hh, w, stripeCols[s]);
+  towerY+=hh;
+}
+// gallery
+addBox(lhX-1.5, towerY+0.5, lhZ-1.5, 3, 1, 3, '#3a3a44');
+towerY+=1;
+// lamp room (emissive mesh added later)
+const lampY=towerY+1;
+// roof
+addBox(lhX-1, towerY+2.5, lhZ-1, 2, 1, 2, '#8a2a20');
+addBox(lhX-0.5, towerY+3.5, lhZ-0.5, 1, 1, 1, '#6e1f18');
+// door on the face toward the island center
+const toCenterX=-lhX, toCenterZ=-lhZ;
+if(Math.abs(toCenterX)>Math.abs(toCenterZ)){
+  const sx=Math.sign(toCenterX);
+  addVoxel(lhX+sx*2.5, lhBaseY+1.0, lhZ, '#3a2a1e', 0.3, 2, 1);
+} else {
+  const sz=Math.sign(toCenterZ);
+  addVoxel(lhX, lhBaseY+1.0, lhZ+sz*2.5, '#3a2a1e', 1, 2, 0.3);
+}
+
+// houses
+for(const hh of houses){
+  const x=hh.i-HALF+0.5, z=hh.j-HALF+0.5;
+  const w=4, d=3, h=3;
+  addBox(x-1.5, hh.h+0.5, z-1.5, w, h, d, hh.body);
+  // red pyramid roof
+  addBox(x-2, hh.h+h+0.5, z-2, w+1, 1, d+1, '#c0392b');
+  addBox(x-1, hh.h+h+1.5, z-1, w-1, 1, d-1, '#c0392b');
+  addBox(x-0.5, hh.h+h+2.5, z-0.5, 2, 1, 2, '#a93226');
+  // chimney
+  addBox(x+1, hh.h+h+1.5, z-0.5, 1, 2, 1, '#8a5a4a');
+  // door toward island center
+  const dx=-x, dz=-z;
+  const adx=Math.abs(dx), adz=Math.abs(dz);
+  if(adx>adz){
+    const sx=Math.sign(dx);
+    addVoxel(x+sx*2, hh.h+0.5, z, '#3a2a1e', 0.3, 2, 1);
+  } else {
+    const sz=Math.sign(dz);
+    addVoxel(x, hh.h+0.5, z+sz*1.5, '#3a2a1e', 1, 2, 0.3);
+  }
+}
+
+// trees
+const blossomTop='#f7c3d9';
+const autumnCols=['#e8862e','#d94f30','#f2b13c','#c96a2e'];
+for(const t of trees){
+  const x=t.i-HALF+0.5, z=t.j-HALF+0.5;
+  addBox(x, t.h+0.5, z, 1, 2, 1, '#6b4a2e');
+  if(t.blossom){
+    addBox(x-1.5, t.h+2.5, z-1.5, 3, 2, 3, '#f2a7c3');
+    addBox(x-0.5, t.h+4.5, z-0.5, 2, 1, 2, blossomTop);
+  } else {
+    const c=autumnCols[Math.floor(rng()*autumnCols.length)];
+    addBox(x-1.5, t.h+2.5, z-1.5, 3, 2, 3, c);
+    addBox(x-0.5, t.h+4.5, z-0.5, 2, 1, 2, '#f2b13c');
+  }
+}
+
+// bushes
+for(const b of bushes){
+  const x=b.i-HALF+0.5, z=b.j-HALF+0.5;
+  addBox(x, b.h+0.5, z, 1, 1, 1, '#4f8a42');
+  addBox(x, b.h+1.5, z, 1, 1, 1, '#5da24a');
+}
+
+// dock planks + posts
+for(const dc of dockCells){
+  const x=dc.i-HALF+0.5, z=dc.j-HALF+0.5;
+  addVoxel(x, -3.1, z, '#8a5a33', 0.92, 0.28, 0.92);
+  if(dc.k%2===1){
+    addVoxel(x, -3.9, z, '#5e3d22', 0.34, 2.6, 0.34);
+  }
+}
+
+// rocks in the water
+for(const rc of rockCells){
+  const x=rc.i-HALF+0.5, z=rc.j-HALF+0.5;
+  const n=1+Math.floor(rng()*2);
+  for(let k=0;k<n;k++){
+    addVoxel(x+(rng()-0.5)*0.6, -0.2+k*0.7, z+(rng()-0.5)*0.6, '#6e6a62', 0.9, 0.9, 0.9);
+  }
+}
+
+// foam voxels (separate meshes for pulsing)
+const foamGeo=new THREE.BoxGeometry(1,1,1);
+const foamMat=new THREE.MeshStandardMaterial({color:'#eaf6f2', roughness:0.6, transparent:true, opacity:0.85});
+const foamMeshes=[];
+for(const fc of foamCells){
+  const m=new THREE.Mesh(foamGeo, foamMat);
+  m.position.set(fc.i-HALF+0.5, 0.12, fc.j-HALF+0.5);
+  m.scale.set(0.7,0.12,0.7);
+  m.userData.phase=rng()*Math.PI*2;
+  foamMeshes.push(m);
+}
+
+/* ================= three.js scene ================= */
+const app=document.getElementById('app');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+app.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0xe88a5c, 130, 340);
+
+const camera=new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 900);
+
+// sun direction (low, from the rocky-point side)
+const sunDir=new THREE.Vector3(Math.cos(ROCK_ANGLE)*Math.cos(0.24), Math.sin(0.24), Math.sin(ROCK_ANGLE)*Math.cos(0.24)).normalize();
+
+// sky dome
+const skyMat=new THREE.ShaderMaterial({
+  side:THREE.BackSide, depthWrite:false,
+  uniforms:{ sunDir:{value:sunDir} },
+  vertexShader:`
+    varying vec3 vDir;
+    void main(){
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
+    }`,
+  fragmentShader:`
+    varying vec3 vDir;
+    uniform vec3 sunDir;
+    void main(){
+      float h = vDir.y;
+      vec3 top = vec3(0.20,0.14,0.36);
+      vec3 mid = vec3(0.52,0.28,0.46);
+      vec3 hor = vec3(1.00,0.55,0.30);
+      vec3 col = mix(hor, mid, smoothstep(0.02,0.28,h));
+      col = mix(col, top, smoothstep(0.22,0.62,h));
+      float s = pow(max(dot(vDir, sunDir),0.0), 6.0);
+      col += vec3(1.0,0.55,0.25)*s*0.55;
+      float s2 = pow(max(dot(vDir, sunDir),0.0), 60.0);
+      col += vec3(1.0,0.8,0.5)*s2*0.8;
+      gl_FragColor = vec4(col,1.0);
+    }`
+});
+const sky=new THREE.Mesh(new THREE.SphereGeometry(380,32,16), skyMat);
+scene.add(sky);
+
+// sun disc + glow
+const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(16,32), new THREE.MeshBasicMaterial({color:'#ffe0b0', fog:false}));
+sunDisc.position.copy(sunDir).multiplyScalar(360);
+sunDisc.lookAt(0,0,0);
+scene.add(sunDisc);
+const sunGlow=new THREE.Mesh(new THREE.CircleGeometry(46,32), new THREE.MeshBasicMaterial({color:'#ffb36b', transparent:true, opacity:0.35, blending:THREE.AdditiveBlending, fog:false, depthWrite:false}));
+sunGlow.position.copy(sunDir).multiplyScalar(358);
+sunGlow.lookAt(0,0,0);
+scene.add(sunGlow);
+
+// lights
+const sun=new THREE.DirectionalLight(0xffb36b, 2.6);
+sun.position.copy(sunDir).multiplyScalar(120);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-34; sun.shadow.camera.right=34;
+sun.shadow.camera.top=34; sun.shadow.camera.bottom=-34;
+sun.shadow.camera.near=1; sun.shadow.camera.far=260;
+sun.shadow.bias=-0.0006;
+sun.shadow.normalBias=0.02;
+scene.add(sun);
+scene.add(sun.target);
+
+const hemi=new THREE.HemisphereLight(0x8a6aa8, 0x5a4632, 0.85);
+scene.add(hemi);
+const amb=new THREE.AmbientLight(0x40304a, 0.35);
+scene.add(amb);
+
+// water
+const waterGeo=new THREE.PlaneGeometry(240,240,56,56);
+waterGeo.rotateX(-Math.PI/2);
+const waterPos=waterGeo.attributes.position;
+const waterBase=waterPos.array.slice();
+const waterMat=new THREE.MeshStandardMaterial({color:'#1f8a8c', transparent:true, opacity:0.9, roughness:0.32, metalness:0.18});
+const water=new THREE.Mesh(waterGeo, waterMat);
+water.receiveShadow=true;
+scene.add(water);
+const deepPlane=new THREE.Mesh(new THREE.PlaneGeometry(500,500), new THREE.MeshBasicMaterial({color:'#0d4a5e'}));
+deepPlane.rotation.x=-Math.PI/2;
+deepPlane.position.y=-2.5;
+scene.add(deepPlane);
+
+// island group (bobs gently)
+const islandGroup=new THREE.Group();
+islandGroup.position.y=ISLAND_BASE;
+scene.add(islandGroup);
+
+// instanced voxels
+const voxelGeo=new THREE.BoxGeometry(1,1,1);
+const voxelMat=new THREE.MeshStandardMaterial({roughness:0.85, metalness:0.05});
+const inst=new THREE.InstancedMesh(voxelGeo, voxelMat, voxels.length);
+const m4=new THREE.Matrix4();
+const q=new THREE.Quaternion();
+const sv=new THREE.Vector3();
+const pv=new THREE.Vector3();
+for(let k=0;k<voxels.length;k++){
+  const v=voxels[k];
+  pv.set(v.x,v.y,v.z);
+  sv.set(v.sx,v.sy,v.sz);
+  m4.compose(pv,q,sv);
+  inst.setMatrixAt(k,m4);
+  inst.setColorAt(k,v.c);
+}
+inst.instanceMatrix.needsUpdate=true;
+if(inst.instanceColor) inst.instanceColor.needsUpdate=true;
+inst.castShadow=true;
+inst.receiveShadow=true;
+islandGroup.add(inst);
+
+// foam meshes (world space, at water level)
+for(const m of foamMeshes) scene.add(m);
+
+// emissive lamp room
+const lampMat=new THREE.MeshStandardMaterial({color:'#fff2cc', emissive:'#ffca66', emissiveIntensity:2.6, roughness:0.4});
+const lampMesh=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.7,1.7), lampMat);
+lampMesh.position.set(lhX, lampY, lhZ);
+islandGroup.add(lampMesh);
+
+// lamp point light
+const lampLight=new THREE.PointLight(0xffcf7d, 60, 46, 2);
+lampLight.position.set(lhX, lampY+0.6, lhZ);
+islandGroup.add(lampLight);
+
+// rotating beam (apex at lamp, widening outward)
+const beamGroup=new THREE.Group();
+beamGroup.position.set(lhX, lampY, lhZ);
+const beamMat=new THREE.MeshBasicMaterial({color:'#ffd27a', transparent:true, opacity:0.16, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, depthWrite:false, fog:false});
+for(const dir of [1,-1]){
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(3.4, 24, 16, 1, true), beamMat);
+  if(dir>0){ cone.rotation.z=Math.PI/2; cone.position.x=12; }
+  else { cone.rotation.z=-Math.PI/2; cone.position.x=-12; }
+  beamGroup.add(cone);
+}
+islandGroup.add(beamGroup);
+
+// house windows (emissive)
+const winMat=new THREE.MeshStandardMaterial({color:'#ffe0a8', emissive:'#ffb36b', emissiveIntensity:1.8, roughness:0.5});
+for(const hh of houses){
+  const x=hh.i-HALF+0.5, z=hh.j-HALF+0.5;
+  const dx=-x, dz=-z;
+  const adx=Math.abs(dx), adz=Math.abs(dz);
+  if(adx>adz){
+    const sx=Math.sign(dx);
+    const win=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.9,0.9), winMat);
+    win.position.set(x+sx*2.05, hh.h+1.6, z+1.0);
+    islandGroup.add(win);
+  } else {
+    const sz=Math.sign(dz);
+    const win=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.9,0.18), winMat);
+    win.position.set(x+1.0, hh.h+1.6, z+sz*1.55);
+    islandGroup.add(win);
+  }
+}
+
+// lighthouse window (emissive)
+const lhWinMat=new THREE.MeshStandardMaterial({color:'#ffe0a8', emissive:'#ffb36b', emissiveIntensity:1.6, roughness:0.5});
+const lhWin=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.8,0.8), lhWinMat);
+const lhWinX=Math.abs(-lhX)>Math.abs(-lhZ) ? Math.sign(-lhX) : 0;
+if(lhWinX!==0){
+  lhWin.position.set(lhX+lhWinX*1.6, lhBaseY+2+4, lhZ);
+} else {
+  lhWin.rotation.y=Math.PI/2;
+  lhWin.position.set(lhX, lhBaseY+2+4, lhZ+Math.sign(-lhZ)*1.6);
+}
+islandGroup.add(lhWin);
+
+// lantern posts
+const lanternTopMat=new THREE.MeshStandardMaterial({color:'#ffe0a8', emissive:'#ffca66', emissiveIntensity:2.2, roughness:0.5});
+const lanternPostMat=new THREE.MeshStandardMaterial({color:'#3a2a1e', roughness:0.9});
+for(const lp of lanternSpots){
+  const x=lp.i-HALF+0.5, z=lp.j-HALF+0.5;
+  const post=new THREE.Mesh(new THREE.BoxGeometry(0.28,1.7,0.28), lanternPostMat);
+  post.position.set(x, lp.h+0.85, z);
+  post.castShadow=true;
+  islandGroup.add(post);
+  const top=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.44,0.44), lanternTopMat);
+  top.position.set(x, lp.h+1.9, z);
+  islandGroup.add(top);
+}
+
+// smoke from the first house chimney
+const smokeMeshes=[];
+const smokeMat=new THREE.MeshStandardMaterial({color:'#c8c0c8', transparent:true, opacity:0.5, roughness:1});
+if(houses.length){
+  const hh=houses[0];
+  const x=hh.i-HALF+0.5+1, z=hh.j-HALF+0.5-0.5;
+  const topY=hh.h+6.6;
+  for(let k=0;k<5;k++){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.4,0.4), smokeMat.clone());
+    m.position.set(x, topY, z);
+    m.userData={offset:k/5, baseX:x, baseY:topY, baseZ:z};
+    islandGroup.add(m);
+    smokeMeshes.push(m);
+  }
+}
+
+// boats
+function buildBoat(sailColor){
+  const g=new THREE.Group();
+  const hullMat=new THREE.MeshStandardMaterial({color:'#6b4a2e', roughness:0.85});
+  const innerMat=new THREE.MeshStandardMaterial({color:'#c9a86a', roughness:0.9});
+  const mastMat=new THREE.MeshStandardMaterial({color:'#4a3220', roughness:0.9});
+  const hull=new THREE.Mesh(new THREE.BoxGeometry(4,1,2), hullMat);
+  hull.position.y=0.5; hull.castShadow=true;
+  g.add(hull);
+  const inner=new THREE.Mesh(new THREE.BoxGeometry(3,0.5,1.2), innerMat);
+  inner.position.y=1.0;
+  g.add(inner);
+  const bow=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.7,1.4), hullMat);
+  bow.position.set(2.1,0.85,0);
+  g.add(bow);
+  const mast=new THREE.Mesh(new THREE.BoxGeometry(0.22,3.2,0.22), mastMat);
+  mast.position.set(0.2,2.4,0);
+  mast.castShadow=true;
+  g.add(mast);
+  const sailShape=new THREE.Shape();
+  sailShape.moveTo(0,0); sailShape.lineTo(0,2.3); sailShape.lineTo(1.9,0.35); sailShape.lineTo(0,0);
+  const sailGeo=new THREE.ShapeGeometry(sailShape);
+  const sailMat=new THREE.MeshStandardMaterial({color:sailColor, side:THREE.DoubleSide, roughness:0.9});
+  const sail=new THREE.Mesh(sailGeo, sailMat);
+  sail.position.set(0.32,1.35,0);
+  sail.rotation.y=0.12;
+  sail.castShadow=true;
+  g.add(sail);
+  return g;
+}
+const boats=[];
+const sailColors=['#f5ead0','#e8b8c8'];
+for(let k=0;k<boatSpots.length;k++){
+  const b=buildBoat(sailColors[k%sailColors.length]);
+  b.position.set(boatSpots[k].x, -0.1, boatSpots[k].z);
+  b.rotation.y=boatSpots[k].ang+Math.PI/2;
+  b.userData.phase=rng()*Math.PI*2;
+  scene.add(b);
+  boats.push(b);
+}
+
+// seagulls (forward = +Z)
+const gulls=[];
+const gullMat=new THREE.MeshStandardMaterial({color:'#f2f0ea', roughness:0.8});
+for(let k=0;k<4;k++){
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.18,0.5), gullMat);
+  g.add(body);
+  const wingGeoL=new THREE.BoxGeometry(0.75,0.08,0.3);
+  wingGeoL.translate(-0.375,0,0);
+  const wingL=new THREE.Mesh(wingGeoL, gullMat);
+  wingL.position.set(-0.1,0.05,0);
+  g.add(wingL);
+  const wingGeoR=new THREE.BoxGeometry(0.75,0.08,0.3);
+  wingGeoR.translate(0.375,0,0);
+  const wingR=new THREE.Mesh(wingGeoR, gullMat);
+  wingR.position.set(0.1,0.05,0);
+  g.add(wingR);
+  g.userData={wingL, wingR, phase:rng()*Math.PI*2, speed:0.35+rng()*0.2, radius:6+rng()*3.5, height:1.5+rng()*2.5};
+  scene.add(g);
+  gulls.push(g);
+}
+
+// floating rock chunks
+const floatRocks=[];
+for(let k=0;k<3;k++){
+  const g=new THREE.Group();
+  const ang=rng()*Math.PI*2;
+  const r=24+rng()*8;
+  const n=2+Math.floor(rng()*3);
+  for(let m=0;m<n;m++){
+    const rock=new THREE.Mesh(new THREE.BoxGeometry(1.2+rng()*1.4, 0.8+rng()*1.2, 1.2+rng()*1.4), new THREE.MeshStandardMaterial({color:'#5a4a3a', roughness:0.95}));
+    rock.position.set((rng()-0.5)*1.6, (rng()-0.5)*0.8, (rng()-0.5)*1.6);
+    rock.rotation.y=rng()*Math.PI;
+    rock.castShadow=true;
+    g.add(rock);
+  }
+  g.position.set(Math.cos(ang)*r, 0.4, Math.sin(ang)*r);
+  g.userData.phase=rng()*Math.PI*2;
+  scene.add(g);
+  floatRocks.push(g);
+}
+
+/* ================= camera controls ================= */
+const target=new THREE.Vector3(0, 6, 0);
+let thetaT=BAY_ANGLE, phiT=0.62, rT=58;
+let theta=thetaT, phi=phiT, r=rT;
+let dragging=false, lastX=0, lastY=0, lastDragEnd=0;
+const dom=renderer.domElement;
+dom.addEventListener('pointerdown', e=>{
+  dragging=true; lastX=e.clientX; lastY=e.clientY;
+  dom.setPointerCapture(e.pointerId);
+});
+dom.addEventListener('pointermove', e=>{
+  if(!dragging) return;
+  const dx=e.clientX-lastX, dy=e.clientY-lastY;
+  lastX=e.clientX; lastY=e.clientY;
+  thetaT-=dx*0.005;
+  phiT=Math.max(0.32, Math.min(1.15, phiT+dy*0.005));
+});
+dom.addEventListener('pointerup', e=>{
+  dragging=false; lastDragEnd=performance.now();
+  try{ dom.releasePointerCapture(e.pointerId); }catch(_){}
+});
+dom.addEventListener('pointercancel', ()=>{ dragging=false; lastDragEnd=performance.now(); });
+dom.addEventListener('wheel', e=>{
+  e.preventDefault();
+  rT=Math.max(26, Math.min(120, rT*Math.exp(e.deltaY*0.001)));
+  lastDragEnd=performance.now();
+}, {passive:false});
+
+window.addEventListener('resize', ()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ================= animation ================= */
+const clock=new THREE.Clock();
+let t=0;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(), 0.05);
+  t+=dt;
+
+  // auto-orbit (pauses while dragging / briefly after)
+  if(!dragging && performance.now()-lastDragEnd>2500){
+    thetaT+=dt*0.05;
+  }
+  const k=Math.min(1, dt*6);
+  theta+=(thetaT-theta)*k;
+  phi+=(phiT-phi)*k;
+  r+=(rT-r)*k;
+  camera.position.set(
+    target.x + Math.sin(theta)*Math.cos(phi)*r,
+    target.y + Math.sin(phi)*r,
+    target.z + Math.cos(theta)*Math.cos(phi)*r
+  );
+  camera.lookAt(target);
+
+  // island bob
+  islandGroup.position.y=ISLAND_BASE + Math.sin(t*0.5)*0.28;
+  islandGroup.rotation.z=Math.sin(t*0.3)*0.008;
+  islandGroup.rotation.x=Math.cos(t*0.27)*0.008;
+
+  // water waves
+  for(let i=0;i<waterPos.count;i++){
+    const x=waterBase[i*3], z=waterBase[i*3+2];
+    waterPos.array[i*3+1] = 0.18*Math.sin(x*0.32+t*1.15) + 0.18*Math.sin(z*0.27+t*0.85) + 0.1*Math.sin((x+z)*0.18+t*0.6);
+  }
+  waterPos.needsUpdate=true;
+  waterGeo.computeVertexNormals();
+
+  // foam pulse
+  for(const m of foamMeshes){
+    const s=0.55+0.45*Math.sin(t*2.2+m.userData.phase);
+    m.scale.set(0.7*s+0.25, 0.12, 0.7*s+0.25);
+  }
+
+  // boats bob
+  for(const b of boats){
+    b.position.y=-0.1+Math.sin(t*1.1+b.userData.phase)*0.14;
+    b.rotation.z=Math.sin(t*0.9+b.userData.phase)*0.05;
+    b.rotation.x=Math.cos(t*0.7+b.userData.phase)*0.04;
+  }
+
+  // gulls circle the lighthouse
+  const lhWorldY=ISLAND_BASE+lampY+1;
+  for(const g of gulls){
+    const u=g.userData;
+    const a=t*u.speed+u.phase;
+    const gx=lhX+Math.cos(a)*u.radius;
+    const gz=lhZ+Math.sin(a)*u.radius;
+    const gy=lhWorldY+u.height+Math.sin(t*0.8+u.phase)*0.6;
+    g.position.set(gx,gy,gz);
+    g.rotation.y=Math.atan2(-Math.sin(a), Math.cos(a));
+    const flap=Math.sin(t*9+u.phase)*0.65;
+    u.wingL.rotation.z=-flap;
+    u.wingR.rotation.z=flap;
+  }
+
+  // smoke rises
+  for(const m of smokeMeshes){
+    const u=(t*0.28+m.userData.offset)%1;
+    m.position.set(
+      m.userData.baseX + Math.sin(t*1.3+m.userData.offset*6)*0.3*u,
+      m.userData.baseY + u*3.2,
+      m.userData.baseZ + Math.cos(t*1.1+m.userData.offset*5)*0.3*u
+    );
+    const s=0.4+u*1.3;
+    m.scale.set(s,s,s);
+    m.material.opacity=0.5*(1-u);
+  }
+
+  // beam rotates
+  beamGroup.rotation.y=t*0.9;
+
+  // lamp flicker
+  lampLight.intensity=60+Math.sin(t*7.3)*6+Math.sin(t*13.7)*4;
+  lampMat.emissiveIntensity=2.6+Math.sin(t*7.3)*0.25;
+
+  // floating rocks bob
+  for(const g of floatRocks){
+    g.position.y=0.4+Math.sin(t*0.7+g.userData.phase)*0.3;
+    g.rotation.y=Math.sin(t*0.4+g.userData.phase)*0.08;
+  }
+
+  renderer.render(scene,camera);
+}
+animate();
+</script>
+</body>
+</html>

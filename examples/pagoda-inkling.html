@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sakura Pagoda Garden — Voxel Art</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#0e1a26; font-family:'Georgia', serif; }
+  #app { position:fixed; inset:0; }
+  canvas { display:block; }
+  .ui {
+    position:fixed; z-index:10; pointer-events:none; color:#fff;
+    text-shadow:0 2px 12px rgba(20,10,30,.45);
+  }
+  .title-card {
+    top:26px; left:30px;
+  }
+  .title-card h1 {
+    font-size:clamp(26px,4vw,44px); font-weight:700; letter-spacing:.06em;
+    background:linear-gradient(120deg,#fff 20%,#ffd9ec 55%,#ffe9b0 90%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    line-height:1.05;
+  }
+  .title-card p {
+    margin-top:8px; font-size:clamp(11px,1.4vw,14px); letter-spacing:.28em;
+    text-transform:uppercase; color:#ffe9f3; opacity:.92;
+  }
+  .hint {
+    bottom:22px; left:50%; transform:translateX(-50%);
+    font-size:12px; letter-spacing:.18em; text-transform:uppercase;
+    background:rgba(24,18,40,.42); border:1px solid rgba(255,255,255,.22);
+    padding:9px 18px; border-radius:999px; backdrop-filter:blur(6px);
+    color:#ffeef6;
+  }
+  .badge {
+    top:26px; right:30px; text-align:right; font-size:12px; letter-spacing:.14em;
+    color:#fff; opacity:.9;
+  }
+  .badge b { display:block; font-size:15px; letter-spacing:.22em; color:#ffd9ec; }
+  .vignette {
+    position:fixed; inset:0; z-index:5; pointer-events:none;
+    background:radial-gradient(ellipse at 50% 42%, transparent 55%, rgba(15,10,35,.38) 100%);
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="vignette"></div>
+<div class="ui title-card">
+  <h1>Sakura Pagoda</h1>
+  <p>A Voxel Garden</p>
+</div>
+<div class="ui badge"><b>3D Scene</b>Three.js · Voxels</div>
+<div class="ui hint">Drag to orbit &nbsp;·&nbsp; Scroll to zoom &nbsp;·&nbsp; Right-drag to pan</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  // ---------- Seeded RNG ----------
+  function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+  const rnd = mulberry32(20240607);
+  const pick = arr => arr[Math.floor(rnd()*arr.length)];
+
+  // ---------- Palette ----------
+  const PAL = {
+    grass:['#58a447','#4f9a41','#5fb04e','#67b85a','#4a8f3e','#62b054'],
+    soil:['#7a5238','#6f4c34','#75503a'],
+    stone:['#b8b3a8','#a9a496','#c6c1b5','#9d978c'],
+    stoneDark:['#8d8578','#7d7568','#968e80'],
+    slate:['#3b4a63','#46586f','#33405a','#3f4f6b'],
+    gold:['#f2c14e','#ffd97a','#e8b23a'],
+    wall:['#c0392b','#d64533','#b93527','#d84f38'],
+    wood:['#5d3a2a','#4e3122','#6b4430'],
+    door:['#2e1f16'],
+    cherry:['#ffd6e8','#ffb7d5','#ff8fc0','#ffe9f3','#ff9ec9'],
+    green:['#2f7a3d','#3f9b4f','#57b25e','#7cc46a','#46a04a'],
+    water:['#3fa7d6','#57b8e0','#2f8fc4','#6cc6e8'],
+    rock:['#8f8b85','#7d7973','#9d9992'],
+    cloud:['#ffffff','#fdf4fa','#f3f0ff'],
+    flower:['#ff5f6d','#ffd166','#ff8fc0','#ffffff','#c084fc','#ff9f43']
+  };
+
+  // ---------- Voxel registry ----------
+  const voxels = [];
+  function voxel(x,y,z,color,size){ voxels.push({x:x,y:y,z:z,color:color,size:size||1}); }
+  function voxelsBox(cx,cy,cz,sx,sy,sz,color,size){
+    for(let x=-sx/2+0.5;x<sx/2;x+=1) for(let y=-sy/2+0.5;y<sy/2;y+=1) for(let z=-sz/2+0.5;z<sz/2;z+=1)
+      voxel(cx+x,cy+y,cz+z,color,size);
+  }
+  function ring(cx,cy,cz,sx,sz,color){ // 1-thick perimeter ring at given y
+    const hx=sx/2-0.5, hz=sz/2-0.5;
+    for(let x=-hx;x<=hx;x++){ voxel(cx+x,cy,cz-hz,color); voxel(cx+x,cy,cz+hz,color); }
+    for(let z=-hz+1;z<=hz-1;z++){ voxel(cx-hx,cy,cz+z,color); voxel(cx+hx,cy,cz+z,color); }
+  }
+
+  // ---------- Layout constants ----------
+  const HALF = 23;                 // ground half-size (cells)
+  const POND = { x:-14, z:-7, rx:4.6, rz:3.6 };
+  const PATH_HALF = 1;             // path x in [-1,1]
+  function inPond(x,z){ const dx=(x-POND.x)/POND.rx, dz=(z-POND.z)/POND.rz; return dx*dx+dz*dz < 1; }
+  function inPath(x,z){ return Math.abs(x)<=PATH_HALF && z>=8 && z<=HALF-2; }
+  function nearPagoda(x,z){ return Math.abs(x)<=7 && Math.abs(z)<=7; }
+
+  // ---------- Island layers ----------
+  for(let x=-HALF;x<HALF;x++) for(let z=-HALF;z<HALF;z++){
+    if(!inPond(x,z)) voxel(x,0,z,pick(PAL.grass));
+    voxel(x,-1,z,pick(PAL.soil));
+  }
+  for(let x=-HALF+2;x<HALF-2;x++) for(let z=-HALF+2;z<HALF-2;z++) voxel(x,-2,z,'#6b4a35');
+  for(let x=-HALF+4;x<HALF-4;x++) for(let z=-HALF+4;z<HALF-4;z++) voxel(x,-3,z,'#5d3f2d');
+  for(let x=-HALF+6;x<HALF-6;x++) for(let z=-HALF+6;z<HALF-6;z++) voxel(x,-4,z,'#52382a');
+  for(let x=-HALF+9;x<HALF-9;x++) for(let z=-HALF+9;z<HALF-9;z++) voxel(x,-5,z,'#473023');
+  for(let x=-HALF+12;x<HALF-12;x++) for(let z=-HALF+12;z<HALF-12;z++) voxel(x,-6,z,'#3d291f');
+
+  // stone rim around island edge
+  for(let x=-HALF;x<HALF;x++) for(let z=-HALF;z<HALF;z++){
+    if(x===-HALF||x===HALF-1||z===-HALF||z===HALF-1){
+      if(!inPond(x,z) && !inPath(x,z)) voxel(x,0.55,z,pick(PAL.stoneDark),0.9);
+    }
+  }
+
+  // ---------- Pond ----------
+  const waterCells = [];
+  for(let x=Math.floor(POND.x-POND.rx-1);x<=POND.x+POND.rx+1;x++){
+    for(let z=Math.floor(POND.z-POND.rz-1);z<=POND.z+POND.rz+1;z++){
+      const dx=(x-POND.x)/POND.rx, dz=(z-POND.z)/POND.rz, d=dx*dx+dz*dz;
+      if(d<1){ waterCells.push({x:x,z:z}); voxel(x,-0.45,z,pick(PAL.water)); }
+      else if(d<1.55){ voxel(x,0.1,z,pick(PAL.rock),0.95); }
+    }
+  }
+  // lily pads + blossom on water
+  voxel(POND.x-1.5,-0.05,POND.z+0.8,'#3f9b4f',0.55);
+  voxel(POND.x+1.8,-0.05,POND.z-1.2,'#46a04a',0.5);
+  voxel(POND.x-1.5,0.05,POND.z+0.8,'#ff8fc0',0.3);
+
+  // ---------- Path ----------
+  for(let z=8;z<=HALF-2;z++) for(let x=-PATH_HALF;x<=PATH_HALF;x++){
+    voxel(x,0.55,z,pick(PAL.stone),0.96);
+  }
+  // path edge stones
+  for(let z=8;z<=HALF-2;z++){ voxel(-2.4,0.35,z,'#6e6a60',0.5); voxel(2.4,0.35,z,'#6e6a60',0.5); }
+
+  // ---------- Pagoda ----------
+  const PX=0, PZ=0;
+  // platform
+  for(let x=-6;x<=6;x++) for(let z=-6;z<=6;z++) voxel(PX+x,1,PZ+z,pick(PAL.stoneDark));
+  for(let x=-6;x<=6;x++){ voxel(PX+x,1.62,PZ-6,pick(PAL.gold),0.9); voxel(PX+x,1.62,PZ+6,pick(PAL.gold),0.9); }
+  for(let z=-6;z<=6;z++){ voxel(PX-6,1.62,PZ+z,pick(PAL.gold),0.9); voxel(PX+6,1.62,PZ+z,pick(PAL.gold),0.9); }
+  // steps (front, z+)
+  for(let x=-2;x<=2;x++) voxel(PX+x,1.05,PZ+7,'#8d8578');
+  for(let x=-2;x<=2;x++) voxel(PX+x,0.65,PZ+8,'#9d978c');
+  for(let x=-1;x<=1;x++) voxel(PX+x,0.28,PZ+9,'#8d8578');
+
+  function pagodaTier(baseY, half, wallH, roofSize, wallColor){
+    // walls (perimeter ring + corner pillars)
+    for(let y=baseY;y<baseY+wallH;y++){
+      ring(PX,y,PZ,half*2+1,half*2+1,pick(wallColor));
+    }
+    // corner pillars
+    for(let y=baseY;y<baseY+wallH;y++){
+      voxel(PX-half,y,PZ-half,pick(PAL.wood)); voxel(PX+half,y,PZ-half,pick(PAL.wood));
+      voxel(PX-half,y,PZ+half,pick(PAL.wood)); voxel(PX+half,y,PZ+half,pick(PAL.wood));
+    }
+    // door (front center)
+    voxel(PX,baseY,PZ+half,pick(PAL.door));
+    voxel(PX,baseY+1,PZ+half,pick(PAL.door));
+    voxel(PX,baseY+2,PZ+half,pick(PAL.door));
+    // gold trim under roof
+    const ry=baseY+wallH;
+    ring(PX,ry-0.55,PZ,half*2+3,half*2+3,pick(PAL.gold));
+    // roof eaves
+    for(let x=-roofSize/2;x<roofSize/2;x++) for(let z=-roofSize/2;z<roofSize/2;z++)
+      voxel(PX+x+0.5,ry,PZ+z+0.5,pick(PAL.slate));
+    // upper slab
+    for(let x=-roofSize/2+1;x<roofSize/2-1;x++) for(let z=-roofSize/2+1;z<roofSize/2-1;z++)
+      voxel(PX+x+0.5,ry+1,PZ+z+0.5,pick(PAL.slate));
+    // upturned corner tips
+    const c=roofSize/2-0.5;
+    [[-c,-c],[c,-c],[-c,c],[c,c]].forEach(p=>{
+      voxel(PX+p[0],ry+1,PZ+p[1],pick(PAL.slate));
+      voxel(PX+p[0],ry+2,PZ+p[1],pick(PAL.gold),0.55);
+    });
+    // hanging lanterns at eave corners
+    [[-c+0.5,-c+0.5],[c-0.5,-c+0.5],[-c+0.5,c-0.5],[c-0.5,c-0.5]].forEach(p=>{
+      voxel(PX+p[0],ry-0.85,PZ+p[1],'#ff6b4a',0.42);
+    });
+    return ry;
+  }
+
+  let ry = pagodaTier(2,4,3,13,PAL.wall);   // tier 1
+  ry = pagodaTier(ry+1,3,3,11,PAL.wall);    // tier 2
+  ry = pagodaTier(ry+1,2,2,9,PAL.wall);     // tier 3
+
+  // finial
+  voxel(PX,ry+2.3,PZ,pick(PAL.gold),1.1);
+  voxel(PX,ry+3.1,PZ,pick(PAL.gold),0.75);
+  voxel(PX,ry+3.75,PZ,pick(PAL.gold),0.45);
+  voxel(PX,ry+4.25,PZ,'#ff8fc0',0.3);
+
+  // ---------- Trees ----------
+  function blobCanopy(cx,cy,cz,r,palette,ySquash){
+    for(let dx=-r;dx<=r;dx++) for(let dy=-r;dy<=r;dy++) for(let dz=-r;dz<=r;dz++){
+      const d=Math.sqrt(dx*dx+dz*dz+(dy*ySquash)*(dy*ySquash));
+      if(d<r && rnd()>0.12){
+        voxel(cx+dx,cy+dy,cz+dz,pick(palette));
+      }
+    }
+  }
+  function trunk(cx,cz,h,lean){
+    let x=cx;
+    for(let i=0;i<h;i++){
+      voxel(x,0.5+i,cz,pick(PAL.wood));
+      if(i===Math.floor(h/2)) x+=lean;
+    }
+    return x;
+  }
+  function cherryTree(cx,cz,scale){
+    const h=Math.round(4*scale);
+    const top=trunk(cx,cz,h,rnd()>0.5?1:-1);
+    blobCanopy(top,h+1.6,cz,3*scale,PAL.cherry,1.25);
+    // a few bright blossom voxels
+    for(let i=0;i<6;i++) voxel(top+(rnd()*4-2),h+1.6+(rnd()*2-1),cz+(rnd()*4-2),'#ffffff',0.5);
+  }
+  function greenTree(cx,cz,scale){
+    const h=Math.round(4.5*scale);
+    const top=trunk(cx,cz,h,rnd()>0.5?1:-1);
+    blobCanopy(top,h+1.7,cz,3.1*scale,PAL.green,1.2);
+  }
+
+  const cherrySpots=[[-8,-9,1.15],[10,-8,1.05],[-13,6,1.25],[12,7,1.0],[5,-15,0.95]];
+  const greenSpots=[[15,-3,1.2],[-7,-15,1.1],[16,11,1.0],[-17,-12,1.15]];
+  cherrySpots.forEach(s=>cherryTree(s[0],s[1],s[2]));
+  greenSpots.forEach(s=>greenTree(s[0],s[1],s[2]));
+
+  // ---------- Lanterns ----------
+  const lanternLights=[];
+  const lanternSpots=[[-3.2,10],[3.2,10],[-3.2,16],[3.2,16]];
+  lanternSpots.forEach((s,i)=>{
+    const x=s[0],z=s[1];
+    voxel(x,0.75,z,'#7d7973',0.85);
+    voxel(x,1.35,z,'#8f8b85',0.38);
+    voxel(x,1.95,z,'#6e6a60',0.6);
+    voxel(x,1.95,z,'#ffb45e',0.34);
+    voxel(x,2.35,z,'#7d7973',0.95);
+    voxel(x,2.6,z,'#8f8b85',0.25);
+    const l=new THREE.PointLight(0xffb45e,0.9,10,2);
+    l.position.set(x,2.0,z);
+    lanternLights.push(l);
+  });
+
+  // ---------- Fence ----------
+  for(let z=10;z<=20;z+=3){
+    [-2.6,2.6].forEach(x=>{
+      voxel(x,0.9,z,'#6b4430',0.34);
+      voxel(x,1.55,z,'#7d5138',0.28);
+      if(z<20) voxel(x,1.35,z+1.5,'#6b4430',0.26);
+    });
+  }
+
+  // ---------- Rocks ----------
+  [[-5,-13],[18,-9],[-19,3],[7,14],[-4,19]].forEach(r=>{
+    const n=3+Math.floor(rnd()*3);
+    for(let i=0;i<n;i++){
+      voxel(r[0]+(rnd()*1.6-0.8),0.35+(rnd()<0.4?0.6:0),r[1]+(rnd()*1.6-0.8),pick(PAL.rock),0.6+rnd()*0.5);
+    }
+  });
+
+  // ---------- Flowers ----------
+  for(let i=0;i<90;i++){
+    const x=Math.floor(rnd()*(HALF*2))-HALF, z=Math.floor(rnd()*(HALF*2))-HALF;
+    if(inPond(x,z)||inPath(x,z)||nearPagoda(x,z)) continue;
+    let blocked=false;
+    cherrySpots.concat(greenSpots).forEach(s=>{ if(Math.hypot(x-s[0],z-s[1])<4.2) blocked=true; });
+    if(blocked) continue;
+    voxel(x+(rnd()*0.6-0.3),0.62,z+(rnd()*0.6-0.3),pick(PAL.flower),0.42);
+  }
+
+  // ---------- Clouds ----------
+  const clouds=[];
+  for(let i=0;i<4;i++){
+    const cx=-30+i*18+rnd()*6, cy=21+rnd()*5, cz=-18+rnd()*28;
+    const cluster=[];
+    const n=5+Math.floor(rnd()*4);
+    for(let j=0;j<n;j++){
+      const ox=(rnd()*6-3), oy=(rnd()*1.4-0.7), oz=(rnd()*3-1.5);
+      const idx=voxels.length;
+      voxel(cx+ox,cy+oy,cz+oz,pick(PAL.cloud),1.4+rnd()*1.6);
+      cluster.push({idx:idx,ox:ox,oy:oy,oz:oz});
+    }
+    clouds.push({x:cx,z:cz,speed:0.35+rnd()*0.3,cluster:cluster});
+  }
+
+  // ---------- Build InstancedMesh ----------
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xcfe0ee, 70, 170);
+
+  const renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  document.getElementById('app').appendChild(renderer.domElement);
+
+  const camera = new THREE.PerspectiveCamera(46, window.innerWidth/window.innerHeight, 0.1, 500);
+  camera.position.set(30, 24, 36);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 6, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.minDistance = 12;
+  controls.maxDistance = 95;
+  controls.maxPolarAngle = Math.PI/2 - 0.06;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 0.55;
+  renderer.domElement.addEventListener('pointerdown', ()=>{ controls.autoRotate=false; });
+
+  // sky dome
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite:false, fog:false,
+    uniforms:{
+      top:{value:new THREE.Color(0x5fb2ec)},
+      mid:{value:new THREE.Color(0xa8d8f5)},
+      bot:{value:new THREE.Color(0xffe0ee)}
+    },
+    vertexShader:'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader:'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP; void main(){ float h=normalize(vP).y; vec3 c = h>0.12 ? mix(mid,top,smoothstep(0.12,0.75,h)) : mix(bot,mid,smoothstep(-0.25,0.12,h)); gl_FragColor=vec4(c,1.0); }'
+  });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(230,24,16), skyMat));
+
+  // lights
+  scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x6f8a55, 0.85));
+  const sun = new THREE.DirectionalLight(0xfff1d6, 1.25);
+  sun.position.set(26, 34, 16);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048,2048);
+  sun.shadow.camera.left=-34; sun.shadow.camera.right=34;
+  sun.shadow.camera.top=34; sun.shadow.camera.bottom=-34;
+  sun.shadow.camera.near=5; sun.shadow.camera.far=110;
+  sun.shadow.bias=-0.0006;
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbcd8ff, 0.3);
+  fill.position.set(-20,14,-18);
+  scene.add(fill);
+
+  // voxel mesh
+  const boxGeo = new THREE.BoxGeometry(1,1,1);
+  const voxelMat = new THREE.MeshLambertMaterial({color:0xffffff});
+  const voxelMesh = new THREE.InstancedMesh(boxGeo, voxelMat, voxels.length);
+  voxelMesh.castShadow = true;
+  voxelMesh.receiveShadow = true;
+  const dummy = new THREE.Object3D();
+  const col = new THREE.Color();
+  const cloudVoxelIndices = [];
+  voxels.forEach((v,i)=>{
+    dummy.position.set(v.x,v.y,v.z);
+    dummy.scale.set(v.size,v.size,v.size);
+    dummy.rotation.set(0,0,0);
+    dummy.updateMatrix();
+    voxelMesh.setMatrixAt(i,dummy.matrix);
+    voxelMesh.setColorAt(i,col.set(v.color));
+    clouds.forEach(c=>c.cluster.forEach(p=>{ if(p.idx===i) cloudVoxelIndices.push(i); }));
+  });
+  voxelMesh.instanceMatrix.needsUpdate = true;
+  if(voxelMesh.instanceColor) voxelMesh.instanceColor.needsUpdate = true;
+  scene.add(voxelMesh);
+
+  // water shimmer indices
+  const waterIndices=[];
+  voxels.forEach((v,i)=>{ if(v.y===-0.45) waterIndices.push(i); });
+
+  // lantern lights
+  lanternLights.forEach(l=>scene.add(l));
+
+  // ---------- Petals ----------
+  const PETALS = 130;
+  const petalGeo = new THREE.BoxGeometry(0.34,0.06,0.26);
+  const petalMat = new THREE.MeshLambertMaterial({color:0xffffff});
+  const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, PETALS);
+  petalMesh.castShadow = false;
+  const petals=[];
+  for(let i=0;i<PETALS;i++){
+    const tree = pick(cherrySpots);
+    petals.push({
+      x:tree[0]+(rnd()*9-4.5),
+      y:3+rnd()*8,
+      z:tree[1]+(rnd()*9-4.5),
+      speed:0.7+rnd()*0.9,
+      phase:rnd()*Math.PI*2,
+      spin:rnd()*Math.PI*2,
+      spinSpeed:(rnd()*2-1)*2.2
+    });
+    petalMesh.setColorAt(i,col.set(pick(PAL.cherry)));
+  }
+  petalMesh.instanceColor.needsUpdate = true;
+  scene.add(petalMesh);
+
+  // ---------- Animation ----------
+  const clock = new THREE.Clock();
+  let shimmerTimer = 0;
+  const dummyPetal = new THREE.Object3D();
+
+  function animate(){
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const t = clock.elapsedTime;
+
+    // petals
+    for(let i=0;i<PETALS;i++){
+      const p = petals[i];
+      p.y -= p.speed*dt;
+      p.x += Math.sin(t*1.6+p.phase)*dt*0.9;
+      p.z += Math.cos(t*1.3+p.phase)*dt*0.6;
+      p.spin += p.spinSpeed*dt;
+      if(p.y < 0.1){
+        const tree = pick(cherrySpots);
+        p.x = tree[0]+(rnd()*9-4.5);
+        p.z = tree[1]+(rnd()*9-4.5);
+        p.y = 8+rnd()*5;
+      }
+      dummyPetal.position.set(p.x,p.y,p.z);
+      dummyPetal.rotation.set(Math.sin(p.spin)*0.9, p.phase+t*0.6, Math.cos(p.spin*0.7)*0.9);
+      dummyPetal.scale.set(1,1,1);
+      dummyPetal.updateMatrix();
+      petalMesh.setMatrixAt(i,dummyPetal.matrix);
+    }
+    petalMesh.instanceMatrix.needsUpdate = true;
+
+    // clouds drift
+    clouds.forEach(c=>{
+      c.x += c.speed*dt;
+      if(c.x > 42) c.x = -42;
+      c.cluster.forEach(p=>{
+        const v = voxels[p.idx];
+        dummy.position.set(c.x+p.ox, p.oy+ (voxels[p.idx].y - (voxels[p.idx].y)), c.z+p.oz);
+        // simpler: keep original y offsets
+        dummy.position.set(c.x+p.ox, v.y, c.z+p.oz);
+        dummy.rotation.set(0,0,0);
+        dummy.scale.set(v.size,v.size,v.size);
+        dummy.updateMatrix();
+        voxelMesh.setMatrixAt(p.idx,dummy.matrix);
+      });
+    });
+    if(cloudVoxelIndices.length) voxelMesh.instanceMatrix.needsUpdate = true;
+
+    // water shimmer
+    shimmerTimer += dt;
+    if(shimmerTimer > 0.22){
+      shimmerTimer = 0;
+      for(let i=0;i<26;i++){
+        const idx = waterIndices[Math.floor(rnd()*waterIndices.length)];
+        voxelMesh.setColorAt(idx, col.set(pick(PAL.water)));
+      }
+      if(voxelMesh.instanceColor) voxelMesh.instanceColor.needsUpdate = true;
+    }
+
+    // lantern flicker
+    lanternLights.forEach((l,i)=>{
+      l.intensity = 0.75 + Math.sin(t*6+i*1.7)*0.18 + Math.sin(t*13+i*3.1)*0.08;
+    });
+
+    controls.update();
+    renderer.render(scene,camera);
+  }
+  animate();
+
+  // ---------- Resize ----------
+  window.addEventListener('resize', ()=>{
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth,window.innerHeight);
+  });
+})();
+</script>
+</body>
+</html>

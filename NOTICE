@@ -1,0 +1,15 @@
+Prime-Inkling-2-Mini
+
+The model weights distributed with this project are a modified version of Inkling 2 Mini,
+released by Thinking Machines under the Apache License, Version 2.0.
+
+Changes made to the original weights:
+  - The loop gate controller tensors (blk.N.loop_{q,k,v,ffn}_ctrl_{down,gain,forget}) are removed.
+  - One fixed gate tensor per looped layer (blk.N.loop_gate_fixed) is added.
+  - general.name is changed.
+All other tensors and metadata are unchanged.
+
+Use of the weights, including this modified version, is subject to the Thinking Machines
+Model Acceptable Use Policy: https://thinkingmachines.ai/model-acceptable-use-policy/
+
+This project is not affiliated with or endorsed by Thinking Machines.

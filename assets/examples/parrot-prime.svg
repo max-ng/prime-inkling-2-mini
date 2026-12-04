@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bfe8ff"/>
+      <stop offset="1" stop-color="#eaf7ff"/>
+    </linearGradient>
+    <radialGradient id="body" cx="0.4" cy="0.35" r="0.9">
+      <stop offset="0" stop-color="#8ee06a"/>
+      <stop offset="0.6" stop-color="#3fbf4f"/>
+      <stop offset="1" stop-color="#1f8f3a"/>
+    </radialGradient>
+    <linearGradient id="wingOuter" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff5a4e"/>
+      <stop offset="1" stop-color="#c81f2d"/>
+    </linearGradient>
+    <linearGradient id="beak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffcf5a"/>
+      <stop offset="1" stop-color="#f08a1d"/>
+    </linearGradient>
+  </defs>
+
+  <!-- background -->
+  <rect width="400" height="400" fill="url(#sky)"/>
+  <circle cx="330" cy="70" r="30" fill="#fff3b0" opacity="0.9"/>
+  <g fill="#ffffff" opacity="0.85">
+    <ellipse cx="90" cy="90" rx="34" ry="14"/>
+    <ellipse cx="120" cy="82" rx="24" ry="12"/>
+    <ellipse cx="60" cy="84" rx="20" ry="10"/>
+    <ellipse cx="310" cy="165" rx="28" ry="11"/>
+    <ellipse cx="335" cy="159" rx="20" ry="9"/>
+  </g>
+
+  <!-- tail feathers (behind branch) -->
+  <g>
+    <path d="M 185 240 L 128 352 Q 142 362 158 350 L 205 258 Z" fill="#1f6fd6"/>
+    <path d="M 205 250 L 170 366 Q 188 374 204 360 L 232 262 Z" fill="#e83e3e"/>
+    <path d="M 228 248 L 212 362 Q 232 370 244 354 L 246 258 Z" fill="#ffd23f"/>
+  </g>
+
+  <!-- branch -->
+  <g stroke-linecap="round">
+    <path d="M 10 315 Q 200 285 390 312" fill="none" stroke="#7a4a2b" stroke-width="18"/>
+    <path d="M 10 315 Q 200 285 390 312" fill="none" stroke="#9a6337" stroke-width="8"/>
+    <path d="M 300 296 Q 345 250 372 236" fill="none" stroke="#7a4a2b" stroke-width="10"/>
+  </g>
+  <g>
+    <path d="M 372 236 Q 396 218 404 238 Q 380 252 372 236 Z" fill="#2f9e44"/>
+    <path d="M 372 236 Q 356 208 330 214 Q 350 248 372 236 Z" fill="#3fbf4f"/>
+  </g>
+
+  <!-- legs -->
+  <g stroke="#e07b2a" stroke-width="6" stroke-linecap="round">
+    <path d="M 182 245 L 180 292"/>
+    <path d="M 224 245 L 226 292"/>
+  </g>
+
+  <!-- body -->
+  <ellipse cx="205" cy="185" rx="52" ry="68" fill="url(#body)"/>
+  <ellipse cx="200" cy="208" rx="30" ry="38" fill="#b9f27e" opacity="0.85"/>
+
+  <!-- wing -->
+  <path d="M 165 150 C 130 170 128 230 160 260 C 185 235 195 185 190 155 Z" fill="url(#wingOuter)"/>
+  <path d="M 165 165 C 145 185 148 225 168 245 C 182 225 186 190 182 168 Z" fill="#ffd23f"/>
+  <path d="M 170 180 C 158 198 162 222 176 235 C 186 218 188 196 184 182 Z" fill="#1f6fd6"/>
+
+  <!-- crest -->
+  <path d="M 208 82 Q 196 46 168 52 Q 202 62 216 86 Z" fill="#e83e3e"/>
+  <path d="M 226 80 Q 228 44 252 38 Q 240 66 238 84 Z" fill="#ffd23f"/>
+
+  <!-- head -->
+  <circle cx="225" cy="108" r="36" fill="url(#body)"/>
+
+  <!-- cheek patch -->
+  <ellipse cx="252" cy="122" rx="12" ry="9" fill="#ffb03a" opacity="0.9"/>
+
+  <!-- beak -->
+  <path d="M 255 100 C 285 95 305 105 302 130 C 290 122 272 118 256 122 Z" fill="url(#beak)"/>
+  <path d="M 256 122 C 272 118 290 122 302 130 C 292 140 268 138 254 128 Z" fill="#c96a1b"/>
+
+  <!-- eye -->
+  <circle cx="238" cy="98" r="9" fill="#ffffff"/>
+  <circle cx="240" cy="99" r="4.5" fill="#222222"/>
+  <circle cx="241.5" cy="97" r="1.5" fill="#ffffff"/>
+  <path d="M 226 88 Q 238 80 252 88" fill="none" stroke="#1f8f3a" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- feet gripping branch -->
+  <g stroke="#b85c1a" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M 180 292 Q 172 306 160 300"/>
+    <path d="M 180 292 Q 180 308 170 312"/>
+    <path d="M 180 292 Q 192 304 202 298"/>
+    <path d="M 226 292 Q 218 306 206 302"/>
+    <path d="M 226 292 Q 226 308 218 312"/>
+    <path d="M 226 292 Q 238 304 248 298"/>
+  </g>
+</svg>

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 800" width="1640" height="800" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img"><title>Held-out results for Inkling 2 Mini with the original gates and with fixed gates</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0 1L10 5L0 9z" fill="#1a1a1a"/></marker></defs>
+<rect width="1640" height="800" fill="#ffffff"/>
+<text x="40" y="34" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="700" dominant-baseline="central">Thinking on (default reasoning effort), 130 held-out questions</text>
+<line x1="40" y1="58" x2="1470" y2="58" stroke="#1a1a1a" stroke-width="1.8"/>
+<text x="44" y="82" font-size="18" fill="#1a1a1a" text-anchor="start" font-weight="700" dominant-baseline="central"></text>
+<text x="740" y="82" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">HumanEval</text>
+<text x="890" y="82" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">Math</text>
+<text x="1060" y="82" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">Retrieval</text>
+<text x="1230" y="82" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">Total</text>
+<text x="1460" y="82" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">Thinking tokens</text>
+<line x1="40" y1="104" x2="1470" y2="104" stroke="#1a1a1a" stroke-width="1.0"/>
+<text x="44" y="130" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">Inkling 2 Mini</text>
+<text x="740" y="130" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">58/60</text>
+<text x="890" y="130" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">30/30</text>
+<text x="1060" y="130" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">40/40</text>
+<text x="1230" y="130" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">128/130</text>
+<text x="1460" y="130" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">649</text>
+<text x="44" y="170" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">Prime-Inkling-2-Mini</text>
+<text x="740" y="170" font-size="20" fill="#0b5d2a" text-anchor="end" font-weight="700" dominant-baseline="central">60/60</text>
+<text x="890" y="170" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">30/30</text>
+<text x="1060" y="170" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">40/40</text>
+<text x="1230" y="170" font-size="20" fill="#0b5d2a" text-anchor="end" font-weight="700" dominant-baseline="central">130/130</text>
+<text x="1460" y="170" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">955</text>
+<line x1="40" y1="196" x2="1470" y2="196" stroke="#1a1a1a" stroke-width="1.8"/>
+<text x="40" y="240" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="700" dominant-baseline="central">Thinking off, 486 held-out questions</text>
+<line x1="40" y1="264" x2="1600" y2="264" stroke="#1a1a1a" stroke-width="1.8"/>
+<text x="44" y="288" font-size="18" fill="#1a1a1a" text-anchor="start" font-weight="700" dominant-baseline="central"></text>
+<text x="700" y="288" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">Retrieval</text>
+<text x="820" y="288" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">Math</text>
+<text x="960" y="288" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">Dialogue</text>
+<text x="1070" y="288" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">Text</text>
+<text x="1180" y="288" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">Code</text>
+<text x="1340" y="288" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">HumanEval</text>
+<text x="1450" y="288" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">BFS</text>
+<text x="1590" y="288" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">Total</text>
+<line x1="40" y1="310" x2="1600" y2="310" stroke="#1a1a1a" stroke-width="1.0"/>
+<text x="44" y="336" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">Inkling 2 Mini</text>
+<text x="700" y="336" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">20/100</text>
+<text x="820" y="336" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">1/60</text>
+<text x="960" y="336" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">40/40</text>
+<text x="1070" y="336" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">6/60</text>
+<text x="1180" y="336" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">60/60</text>
+<text x="1340" y="336" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">126/140</text>
+<text x="1450" y="336" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">5/26</text>
+<text x="1590" y="336" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">258</text>
+<text x="44" y="376" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">Prime-Inkling-2-Mini</text>
+<text x="700" y="376" font-size="20" fill="#0b5d2a" text-anchor="end" font-weight="700" dominant-baseline="central">28/100</text>
+<text x="820" y="376" font-size="20" fill="#0b5d2a" text-anchor="end" font-weight="700" dominant-baseline="central">4/60</text>
+<text x="960" y="376" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">37/40</text>
+<text x="1070" y="376" font-size="20" fill="#0b5d2a" text-anchor="end" font-weight="700" dominant-baseline="central">8/60</text>
+<text x="1180" y="376" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">60/60</text>
+<text x="1340" y="376" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">122/140</text>
+<text x="1450" y="376" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">5/26</text>
+<text x="1590" y="376" font-size="20" fill="#0b5d2a" text-anchor="end" font-weight="700" dominant-baseline="central">264</text>
+<line x1="40" y1="402" x2="1600" y2="402" stroke="#1a1a1a" stroke-width="1.8"/>
+<text x="40" y="446" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="700" dominant-baseline="central">Open-ended requests and language-model loss</text>
+<line x1="40" y1="470" x2="1460" y2="470" stroke="#1a1a1a" stroke-width="1.8"/>
+<text x="44" y="494" font-size="18" fill="#1a1a1a" text-anchor="start" font-weight="700" dominant-baseline="central"></text>
+<text x="1010" y="494" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">Inkling 2 Mini</text>
+<text x="1230" y="494" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">Prime</text>
+<text x="1450" y="494" font-size="18" fill="#1a1a1a" text-anchor="end" font-weight="700" dominant-baseline="central">Change</text>
+<line x1="40" y1="516" x2="1460" y2="516" stroke="#1a1a1a" stroke-width="1.0"/>
+<text x="44" y="542" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">Voxel pagoda, 1 greedy + 4 sampled runs completed</text>
+<text x="1010" y="542" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">5/5</text>
+<text x="1230" y="542" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">5/5</text>
+<text x="1450" y="542" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">0</text>
+<text x="44" y="582" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">Voxel lighthouse island, scene file written over several tool turns</text>
+<text x="1010" y="582" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">1/1</text>
+<text x="1230" y="582" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">1/1</text>
+<text x="1450" y="582" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">0</text>
+<text x="44" y="622" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">SVG parrot, 1 greedy + 4 sampled runs completed</text>
+<text x="1010" y="622" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">5/5</text>
+<text x="1230" y="622" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">5/5</text>
+<text x="1450" y="622" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">0</text>
+<text x="44" y="662" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">SVG pelican, 1 greedy + 4 sampled runs completed</text>
+<text x="1010" y="662" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">5/5</text>
+<text x="1230" y="662" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">4/5</text>
+<text x="1450" y="662" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">−1</text>
+<text x="44" y="702" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">Tokens used for 11 everyday requests</text>
+<text x="1010" y="702" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">59,550</text>
+<text x="1230" y="702" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">60,125</text>
+<text x="1450" y="702" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">+1%</text>
+<text x="44" y="742" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="400" dominant-baseline="central">WikiText-2 loss (nats per token)</text>
+<text x="1010" y="742" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">2.576</text>
+<text x="1230" y="742" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">2.599</text>
+<text x="1450" y="742" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">+0.023</text>
+<line x1="40" y1="768" x2="1460" y2="768" stroke="#1a1a1a" stroke-width="1.8"/>
+</svg>
