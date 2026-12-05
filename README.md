@@ -73,11 +73,9 @@ Dark green: Prime-Inkling-2-Mini ahead; light green: level.
 | Thinking on, n = 130 | HumanEval | Math | Retrieval | Total | Mean thinking tokens |
 |---|---:|---:|---:|---:|---:|
 | Inkling 2 Mini | 58/60 | 30/30 | 40/40 | 128/130 | 649 |
-| Prime-Inkling-2-Mini | $\color{#0b5d2a}\textsf{\textbf{60/60}}$ | $\color{#4f9d69}\textsf{30/30}$ | $\color{#4f9d69}\textsf{40/40}$ | $\color{#0b5d2a}\textsf{\textbf{130/130}}$ | 955 |
+| Prime-Inkling-2-Mini | $\color{#0b5d2a}\textsf{\textbf{60/60}}$ | $\color{#4f9d69}\textsf{30/30}$ | $\color{#4f9d69}\textsf{40/40}$ | $\color{#0b5d2a}\textsf{\textbf{130/130}}$ | $\color{#4f9d69}\textsf{650}$ |
 
 <sub>Thinking on: greedy decoding, 2,000-token thinking limit.</sub>
-
-<sub>These rows were measured with the first release's default thinking effort, 0.9.</sub>
 
 | Thinking off, n = 486 | Retrieval | Math | Dialogue | Text | Code | HumanEval | GraphWalks | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|

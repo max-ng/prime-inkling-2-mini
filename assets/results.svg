@@ -21,7 +21,7 @@
 <text x="890" y="170" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">30/30</text>
 <text x="1060" y="170" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">40/40</text>
 <text x="1230" y="170" font-size="20" fill="#0b5d2a" text-anchor="end" font-weight="700" dominant-baseline="central">130/130</text>
-<text x="1460" y="170" font-size="20" fill="#1a1a1a" text-anchor="end" font-weight="400" dominant-baseline="central">955</text>
+<text x="1460" y="170" font-size="20" fill="#4f9d69" text-anchor="end" font-weight="400" dominant-baseline="central">650</text>
 <line x1="40" y1="196" x2="1470" y2="196" stroke="#1a1a1a" stroke-width="1.8"/>
 <text x="40" y="240" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="700" dominant-baseline="central">Thinking off, 486 held-out questions</text>
 <line x1="40" y1="264" x2="1600" y2="264" stroke="#1a1a1a" stroke-width="1.8"/>
