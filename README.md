@@ -2,6 +2,18 @@
 
 *Inkling 2 Mini with the fixed gates of Loop Neural Networks (2024). No training.*
 
+> **Update (6 Dec 2026): up to 40% less thinking, same accuracy.**
+> The built-in chat template now runs every thinking effort level above 0.65 at 0.65. Weights and gates are identical to the first release. On the 130 held-out questions with thinking on, the model still answers 130/130 and uses 32% fewer thinking tokens than the first release (40% with the sampling settings stored in the file). In the greedy test below its mean thinking length is 650 tokens, against 649 for the original model and 955 for the first release. Nothing to change on your side: just download the file again.
+>
+> | You set | First release | Now |
+> |---|---|---|
+> | default, high (0.9) | 0.9 | 0.65 |
+> | xhigh (0.99) | 0.99 | 0.65 |
+> | medium (0.7) | 0.7 | 0.65 |
+> | low (0.2), minimal (0.1), off | unchanged | unchanged |
+>
+> Medium currently runs at the same level as high; a per-level mapping will follow.
+
 ![Figure 1](assets/overview.svg)
 
 **Figure 1.** (a) Loop Neural Networks (2024): a fixed start, a block of shared weights that is looped, a fixed gate with a residual sum, and a fixed end. (b) Inkling 2 Mini (2026) has the same outline; its gate is computed per token by a controller. (c) Prime-Inkling-2-Mini: Inkling 2 Mini after its gate controller is replaced by fixed gate vectors as in (a). Dark green marks where it is ahead, light green where the two are level.
@@ -27,7 +39,7 @@ Inkling 2 Mini loops a block of shared weights and merges each pass with the pre
 
 ### Examples
 
-**Left: Prime-Inkling-2-Mini, Inkling 2 Mini with the fixed gates of Loop Neural Networks. Right: Inkling 2 Mini, the original.** Thinking on, with the same prompt, settings and token budget on both sides. One run per request is shown; every run of both models is counted in the table below. The three.js scenes are shown as a time-lapse of about two minutes of their own camera motion; Prime-Inkling-2-Mini's pagoda scene has a fixed camera, so for the recording it was turned at the speed of the original's scene and moved back to show the whole tower. The full prompts and three.js scenes are in [`examples/`](examples/).
+**Left: Prime-Inkling-2-Mini, Inkling 2 Mini with the fixed gates of Loop Neural Networks. Right: Inkling 2 Mini, the original.** Thinking on, with the same prompt, settings and token budget on both sides. One run per request is shown; every run of both models is counted in the table below. The three.js scenes are shown as a time-lapse of about two minutes of their own camera motion; Prime-Inkling-2-Mini's pagoda scene has a fixed camera, so for the recording it was turned at the speed of the original's scene and moved back to show the whole tower. The full prompts and three.js scenes are in [`examples/`](examples/). The examples were generated with the first release's default thinking effort, 0.9.
 
 <table>
 <tr><th width="50%">Prime-Inkling-2-Mini (Loop Neural Networks)</th><th width="50%">Inkling 2 Mini (original)</th></tr>
@@ -64,6 +76,8 @@ Dark green: Prime-Inkling-2-Mini ahead; light green: level.
 | Prime-Inkling-2-Mini | $\color{#0b5d2a}\textsf{\textbf{60/60}}$ | $\color{#4f9d69}\textsf{30/30}$ | $\color{#4f9d69}\textsf{40/40}$ | $\color{#0b5d2a}\textsf{\textbf{130/130}}$ | 955 |
 
 <sub>Thinking on: greedy decoding, 2,000-token thinking limit.</sub>
+
+<sub>These rows were measured with the first release's default thinking effort, 0.9.</sub>
 
 | Thinking off, n = 486 | Retrieval | Math | Dialogue | Text | Code | HumanEval | GraphWalks | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -157,6 +171,8 @@ pip install numpy gguf
 python tools/embed_gates.py Inkling-2-Mini-IQ4_NL.gguf gates/prime-inkling-2-mini.npy Prime-Inkling-2-Mini-IQ4_NL.gguf
 ```
 
+This keeps the original chat template; to get the capped thinking effort, pass `--jinja --chat-template-file chat-templates/capped.jinja` to `llama-server` (`chat-templates/original.jinja` restores the first-release behaviour).
+
 ### Refit the gates
 
 The gates can be fit again on other text, for example on long reasoning, with the same closed-form fit and still no training. Three steps: run the original model on calibration text and sum the gate statistics, solve for the gate vectors, write the model file.
@@ -193,7 +209,7 @@ This is a first version. Help is welcome on any of the points below: open an iss
 - **Runtimes.** Only llama.cpp is supported so far, with a fused CUDA kernel for the fixed gate. On other backends, Apple Metal included, the gate runs as ordinary graph operations. Not done yet: a fused Metal kernel, merging the change into llama.cpp upstream, and ports to other runtimes such as MLX, vLLM, SGLang and Hugging Face Transformers.
 - **Quantisations.** Only IQ4_NL has been built and tested.
 - **Long reasoning.** No training was used, and the thinking sequences in the calibration set are short: generated with greedy decoding and capped at 1,200 to 2,500 tokens (about 1,600 on average). Treat benchmarks that need many thousands of thinking tokens with care. For those, the gate vectors can be refit on longer reasoning with the same closed-form fit ([Refit the gates](#refit-the-gates)), or tuned by gradient descent.
-- **Thinking length.** No training was used yet, so the model may not have been adapted to end its thinking as early as the original. With thinking on and a generous token budget it can use more tokens; with thinking off the effect is small. This can be closed by better alignment of the gate vectors or by training, and contributions are welcome.
+- **Thinking length.** No training was used yet, so the model may not have been adapted to end its thinking as early as the original. With thinking on and a generous token budget it can use more tokens; with thinking off the effect is small. The 6 Dec update caps the thinking effort at 0.65; levels at or below 0.65 are unchanged and can still think longer than the original at the same level. This can be closed by better alignment of the gate vectors or by training, and contributions are welcome.
 - **Adaptation.** The model was trained with the per-token controller. The fixed gates replace that one part; the rest of the model is not adapted to them.
 - **Inputs.** Image input and non-English text were not part of calibration or evaluation.
 - **Long context.** GraphWalks BFS at 256K and MRCR were not run.
