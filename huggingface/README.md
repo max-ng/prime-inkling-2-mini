@@ -17,7 +17,7 @@ Inkling 2 Mini with the fixed gates of [Loop Neural Networks for Parameter Shari
 
 Inkling 2 Mini loops a block of shared weights and merges each pass through a gate controller that runs for every token. Prime-Inkling-2-Mini replaces that controller with fixed gate vectors, fit in closed form against the original model. All other weights are the original ones.
 
-> **Update (6 Dec 2026): up to 40% less thinking than the first release, same accuracy.**
+> **Update (6 Dec 2026): up to 33% less thinking than the first release, same accuracy.**
 
 Dark green: Prime-Inkling-2-Mini ahead.
 

@@ -2,7 +2,7 @@
 
 *Inkling 2 Mini with the fixed gates of Loop Neural Networks (2024). No training.*
 
-> **Update (6 Dec 2026): up to 40% less thinking than the first release, same accuracy.**
+> **Update (6 Dec 2026): up to 33% less thinking than the first release, same accuracy.**
 
 ![Figure 1](assets/overview.svg)
 
@@ -159,7 +159,7 @@ pip install numpy gguf
 python tools/embed_gates.py Inkling-2-Mini-IQ4_NL.gguf gates/prime-inkling-2-mini.npy Prime-Inkling-2-Mini-IQ4_NL.gguf
 ```
 
-This keeps the original chat template; to get the capped thinking effort, pass `--jinja --chat-template-file chat-templates/capped.jinja` to `llama-server` (`chat-templates/original.jinja` restores the first-release behaviour).
+This keeps the original chat template; to get the released thinking effort map, pass `--jinja --chat-template-file chat-templates/prime.jinja` to `llama-server` (`chat-templates/original.jinja` restores the first-release behaviour).
 
 ### Refit the gates
 
@@ -197,7 +197,7 @@ This is a first version. Help is welcome on any of the points below: open an iss
 - **Runtimes.** Only llama.cpp is supported so far, with a fused CUDA kernel for the fixed gate. On other backends, Apple Metal included, the gate runs as ordinary graph operations. Not done yet: a fused Metal kernel, merging the change into llama.cpp upstream, and ports to other runtimes such as MLX, vLLM, SGLang and Hugging Face Transformers.
 - **Quantisations.** Only IQ4_NL has been built and tested.
 - **Long reasoning.** No training was used, and the thinking sequences in the calibration set are short: generated with greedy decoding and capped at 1,200 to 2,500 tokens (about 1,600 on average). Treat benchmarks that need many thousands of thinking tokens with care. For those, the gate vectors can be refit on longer reasoning with the same closed-form fit ([Refit the gates](#refit-the-gates)), or tuned by gradient descent.
-- **Thinking length.** No training was used yet, so the model may not have been adapted to end its thinking as early as the original. With thinking on and a generous token budget it can use more tokens; with thinking off the effect is small. The 6 Dec update caps the thinking effort at 0.65; levels at or below 0.65 are unchanged and can still think longer than the original at the same level. This can be closed by better alignment of the gate vectors or by training, and contributions are welcome.
+- **Thinking length.** No training was used yet, so the model may not have been adapted to end its thinking as early as the original. With thinking on and a generous token budget it can use more tokens; with thinking off the effect is small. The 6 Dec update maps the thinking effort levels in the chat template: default and high run at 0.75, medium at 0.65, xhigh at 0.9. This can be closed by better alignment of the gate vectors or by training, and contributions are welcome.
 - **Adaptation.** The model was trained with the per-token controller. The fixed gates replace that one part; the rest of the model is not adapted to them.
 - **Inputs.** Image input and non-English text were not part of calibration or evaluation.
 - **Long context.** GraphWalks BFS at 256K and MRCR were not run.

@@ -15,10 +15,11 @@
     {%- if num < 0.0 or num > 0.99 -%}
         {{- raise_exception("reasoning_effort must be in [0.0, 0.99]") -}}
     {%- endif -%}
-    {#- Levels above 0.65 are run at 0.65 (fixed gates think longer at the same level). -#}
-    {%- set num = 0.65 if num > 0.65 else num -%}
+    {#- Effort map, caller -> model: 0-0.2 unchanged, 0.7 -> 0.65, 0.9 -> 0.75, 0.99 -> 0.9, linear in between, 2 decimals. -#}
+    {%- set mapped = num if num <= 0.2 else (0.2 + (num - 0.2) * 0.9 if num <= 0.7 else (0.65 + (num - 0.7) * 0.5 if num <= 0.9 else 0.75 + (num - 0.9) * 15 / 9)) -%}
+    {%- set hundredths = (mapped * 100 + 0.5) | int -%}
     {{- "<|message_system|><|content_text|>Thinking effort level: " -}}
-    {%- if num == 0.0 -%}0{%- else -%}{{ num }}{%- endif -%}
+    {%- if hundredths == 0 -%}0{%- else -%}{{ "0." ~ (hundredths // 10) ~ (hundredths % 10 if hundredths % 10 != 0 else "") }}{%- endif -%}
     {{- "<|end_message|>" -}}
 {%- endmacro -%}
 
