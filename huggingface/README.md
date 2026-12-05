@@ -18,7 +18,7 @@ Inkling 2 Mini with the fixed gates of [Loop Neural Networks for Parameter Shari
 Inkling 2 Mini loops a block of shared weights and merges each pass through a gate controller that runs for every token. Prime-Inkling-2-Mini replaces that controller with fixed gate vectors, fit in closed form against the original model. All other weights are the original ones.
 
 > **Update (6 Dec 2026): up to 40% less thinking, same accuracy.**
-> The built-in chat template now runs every thinking effort level above 0.65 at 0.65. Weights and gates are identical to the first release. On the 130 held-out questions with thinking on, the model still answers 130/130 and uses 32% fewer thinking tokens than the first release (40% with the sampling settings stored in the file). In the greedy test below its mean thinking length is 650 tokens, against 649 for the original model and 955 for the first release. Nothing to change on your side: just download the file again.
+> The built-in chat template now runs every thinking effort level above 0.65 at 0.65. Weights and gates are identical to the first release. On the 130 held-out questions with thinking on, the model still answers 130/130 and uses 32% fewer thinking tokens than the first release (40% with the sampling settings stored in the file). In the greedy test below its mean thinking length is 650 tokens, against 649 for the original model. Nothing to change on your side: just download the file again.
 >
 > | You set | First release | Now |
 > |---|---|---|
